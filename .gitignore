@@ -1,0 +1,16 @@
+*.egg-info/
+*.pyc
+.*.swp
+.coverage
+.coverage.*
+.eggs
+.idea
+.tox/
+__pycache__/
+build/
+dist/
+pip-wheel-metadata/
+sandbox/
+venv/
+venvs/
+dandischema/_version.py
