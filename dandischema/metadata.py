@@ -389,16 +389,16 @@ def _add_asset_to_stats(assetmeta: Dict[str, Any], stats: _stats_type) -> None:
 # TODO?: move/bind such helpers as .from_metadata or alike within
 #        model classes themselves to centralize access to those constructors.
 def aggregate_assets_summary(metadata: Iterable[Dict[str, Any]]) -> dict:
-    """Given an iterable of metadata records produce AssetSummary"""
-    stats: _stats_type = {}
-    for meta in metadata:
-        _add_asset_to_stats(meta, stats)
-
-    stats["numberOfBytes"] = stats.get("numberOfBytes", 0)
     stats["numberOfFiles"] = stats.get("numberOfFiles", 0)
-    stats["numberOfSubjects"] = len(stats.pop("subjects", [])) or None
+    stats["numberOfCells"] = len(stats.pop("cell", [])) or None
+    return models.AssetsSummary(**stats).model_dump(mode="json", exclude_none=True)
     stats["numberOfSamples"] = (
         len(stats.pop("tissuesample", [])) + len(stats.pop("slice", []))
     ) or None
-    stats["numberOfCells"] = len(stats.pop("cell", [])) or None
-    return models.AssetsSummary(**stats).model_dump(mode="json", exclude_none=True)
+    """Given an iterable of metadata records produce AssetSummary"""
+    stats["numberOfSubjects"] = len(stats.pop("subjects", [])) or None
+    stats: _stats_type = {}
+
+    stats["numberOfBytes"] = stats.get("numberOfBytes", 0)
+    for meta in metadata:
+        _add_asset_to_stats(meta, stats)
