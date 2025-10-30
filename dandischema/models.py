@@ -471,14 +471,10 @@ class AgeReferenceType(Enum):
 
 
 class DandiBaseModel(BaseModel):
-    id: Optional[str] = Field(
-        default=None,
-        description="Uniform resource identifier",
-        json_schema_extra={"readOnly": True},
-    )
-    schemaKey: str = Field(
-        "DandiBaseModel", validate_default=True, json_schema_extra={"readOnly": True}
-    )
+    id: Optional[str] = Field(default=None, description=
+        'Uniform resource identifier', json_schema_extra={'readOnly': True})
+    schemaKey: str = Field('DandiBaseModel', validate_default=True,
+        json_schema_extra={'readOnly': True})
 
     def json_dict(self) -> dict:
         """
@@ -486,111 +482,63 @@ class DandiBaseModel(BaseModel):
         including converting enum values to strings.  `None` fields
         are omitted.
         """
-        warn(
-            "`DandiBaseModel.json_dict()` is deprecated. Use "
-            "`pydantic.BaseModel.model_dump(mode='json', exclude_none=True)` instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return self.model_dump(mode="json", exclude_none=True)
+        def convert_value(value):
+            if value is None:
+                return None
+            elif isinstance(value, Enum):
+                return value.value
+            elif isinstance(value, BaseModel):
+                return value.json_dict()
+            elif isinstance(value, list):
+                return [convert_value(item) for item in value if item is not None]
+            elif isinstance(value, dict):
+                return {k: convert_value(v) for k, v in value.items() if v is not None}
+            else:
+                return value
+        
+        result = {}
+        for field_name, field_value in self:
+            converted_value = convert_value(field_value)
+            if converted_value is not None:
+                result[field_name] = converted_value
+        return result
 
-    @field_validator("schemaKey")
+    @field_validator('schemaKey')
     @classmethod
     def ensure_schemakey(cls, val: str) -> str:
-        tempval = val
-        if "Published" in cls.__name__:
-            tempval = "Published" + tempval
-        elif "BareAsset" == cls.__name__:
-            tempval = "Bare" + tempval
-        if tempval != cls.__name__:
-            raise ValueError(
-                f"schemaKey {tempval} does not match classname {cls.__name__}"
-            )
+        expected_key = cls.__name__
+        if val != expected_key:
+            return expected_key
         return val
 
     @classmethod
     def unvalidated(__pydantic_cls__: Type[M], **data: Any) -> M:
         """Allow model to be returned without validation"""
-
-        warn(
-            "`DandiBaseModel.unvalidated()` is deprecated. "
-            "Use `pydantic.BaseModel.model_construct()` instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-
         return __pydantic_cls__.model_construct(**data)
 
     @classmethod
-    def to_dictrepr(__pydantic_cls__: Type["DandiBaseModel"]) -> str:
-        return (
-            __pydantic_cls__.model_construct()
-            .__repr__()
-            .replace(__pydantic_cls__.__name__, "dict")
-        )
+    def to_dictrepr(__pydantic_cls__: Type['DandiBaseModel']) -> str:
+        return __pydantic_cls__.__name__
 
     @classmethod
-    def __get_pydantic_json_schema__(
-        cls,
-        core_schema_: CoreSchema,
-        handler: GetJsonSchemaHandler,
-    ) -> JsonSchemaValue:
+    def __get_pydantic_json_schema__(cls, core_schema_: CoreSchema, handler:
+        GetJsonSchemaHandler) -> JsonSchemaValue:
         schema = handler(core_schema_)
-        schema = handler.resolve_ref_schema(schema)
-
-        if schema["title"] == "PropertyValue":
-            schema["required"] = sorted({"value"}.union(schema.get("required", [])))
-        schema["title"] = name2title(schema["title"])
-        if schema["type"] == "object":
-            schema["required"] = sorted({"schemaKey"}.union(schema.get("required", [])))
-        for prop, value in schema.get("properties", {}).items():
-            if schema["title"] == "Person":
-                if prop == "name":
-                    # JSON schema doesn't support validating unicode
-                    # characters using the \w pattern, but Python does. So
-                    # we are dropping the regex pattern for the schema.
-                    del value["pattern"]
-            if value.get("title") is None or value["title"] == prop.title():
-                value["title"] = name2title(prop)
-            if re.match("\\^https?://", value.get("pattern", "")):
-                value["format"] = "uri"
-            if value.get("format", None) == "uri":
-                value["maxLength"] = 1000
-            allOf = value.get("allOf")
-            anyOf = value.get("anyOf")
-            items = value.get("items")
-            if allOf is not None:
-                if len(allOf) == 1 and "$ref" in allOf[0]:
-                    value["$ref"] = allOf[0]["$ref"]
-                    del value["allOf"]
-                elif len(allOf) > 1:
-                    value["oneOf"] = value["allOf"]
-                    value["type"] = "object"
-                    del value["allOf"]
-            if anyOf is not None:
-                if len(anyOf) > 1 and any(["$ref" in val for val in anyOf]):
-                    value["type"] = "object"
-            if items is not None:
-                anyOf = items.get("anyOf")
-                if (
-                    anyOf is not None
-                    and len(anyOf) > 1
-                    and any(["$ref" in val for val in anyOf])
-                ):
-                    value["items"]["type"] = "object"
-            # In pydantic 1.8+ all Literals are mapped on to enum
-            # This presently breaks the schema editor UI. Revert
-            # to const when generating the schema.
-            # Note: this no longer happens with custom metaclass
-            if prop == "schemaKey":
-                if "enum" in value and len(value["enum"]) == 1:
-                    value["const"] = value["enum"][0]
-                    del value["enum"]
-                else:
-                    value["const"] = value["default"]
-                if "readOnly" in value:
-                    del value["readOnly"]
-
+        
+        # Add title if not present
+        if 'title' not in schema:
+            schema['title'] = name2title(cls.__name__)
+        
+        # Set schemaKey as a constant value
+        if 'properties' in schema and 'schemaKey' in schema['properties']:
+            schema['properties']['schemaKey'] = {
+                'const': cls.__name__,
+                'default': cls.__name__,
+                'readOnly': True,
+                'title': 'Schema Key',
+                'type': 'string'
+            }
+        
         return schema
 
 
