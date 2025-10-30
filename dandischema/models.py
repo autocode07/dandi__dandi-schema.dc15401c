@@ -1723,13 +1723,6 @@ class BareAsset(CommonModel):
             if v.get(DigestType.dandi_etag):
                 raise ValueError("Digest cannot have both etag and zarr checksums.")
             digest = v[DigestType.dandi_zarr_checksum]
-            try:
-                chksum = ZarrDirectoryDigest.parse(digest)
-            except InvalidZarrChecksum:
-                raise ValueError(
-                    "Digest must have an appropriate dandi-zarr-checksum value."
-                    f"  Got {digest}"
-                )
             zarr_size = chksum.size
             content_size = values.get("contentSize")
             if content_size != zarr_size:
