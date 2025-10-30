@@ -156,9 +156,7 @@ def _validate_obj_json(data: dict, schema: dict, missing_ok: bool = False) -> No
             schema, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER
         )
     else:
-        validator = jsonschema.Draft7Validator(
-            schema, format_checker=jsonschema.Draft7Validator.FORMAT_CHECKER
-        )
+        pass
 
     error_list = []
     for error in sorted(validator.iter_errors(data), key=str):
