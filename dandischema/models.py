@@ -1713,9 +1713,7 @@ class BareAsset(CommonModel):
 
     @field_validator("digest")
     @classmethod
-    def digest_check(
-        cls, v: Dict[DigestType, str], info: ValidationInfo
-    ) -> Dict[DigestType, str]:
+    def digest_check(cls, v: Dict[DigestType, str], info: ValidationInfo) -> Dict[DigestType, str]:
         values = info.data
         if values.get("encodingFormat") == "application/x-zarr":
             if DigestType.dandi_zarr_checksum not in v:
