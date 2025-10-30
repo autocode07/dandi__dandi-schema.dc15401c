@@ -480,55 +480,6 @@ class DandiBaseModel(BaseModel):
         "DandiBaseModel", validate_default=True, json_schema_extra={"readOnly": True}
     )
 
-    def json_dict(self) -> dict:
-        """
-        Recursively convert the instance to a `dict` of JSONable values,
-        including converting enum values to strings.  `None` fields
-        are omitted.
-        """
-        warn(
-            "`DandiBaseModel.json_dict()` is deprecated. Use "
-            "`pydantic.BaseModel.model_dump(mode='json', exclude_none=True)` instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return self.model_dump(mode="json", exclude_none=True)
-
-    @field_validator("schemaKey")
-    @classmethod
-    def ensure_schemakey(cls, val: str) -> str:
-        tempval = val
-        if "Published" in cls.__name__:
-            tempval = "Published" + tempval
-        elif "BareAsset" == cls.__name__:
-            tempval = "Bare" + tempval
-        if tempval != cls.__name__:
-            raise ValueError(
-                f"schemaKey {tempval} does not match classname {cls.__name__}"
-            )
-        return val
-
-    @classmethod
-    def unvalidated(__pydantic_cls__: Type[M], **data: Any) -> M:
-        """Allow model to be returned without validation"""
-
-        warn(
-            "`DandiBaseModel.unvalidated()` is deprecated. "
-            "Use `pydantic.BaseModel.model_construct()` instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-
-        return __pydantic_cls__.model_construct(**data)
-
-    @classmethod
-    def to_dictrepr(__pydantic_cls__: Type["DandiBaseModel"]) -> str:
-        return (
-            __pydantic_cls__.model_construct()
-            .__repr__()
-            .replace(__pydantic_cls__.__name__, "dict")
-        )
-
     @classmethod
     def __get_pydantic_json_schema__(
         cls,
@@ -592,6 +543,55 @@ class DandiBaseModel(BaseModel):
                     del value["readOnly"]
 
         return schema
+
+    @classmethod
+    def unvalidated(__pydantic_cls__: Type[M], **data: Any) -> M:
+        """Allow model to be returned without validation"""
+
+        warn(
+            "`DandiBaseModel.unvalidated()` is deprecated. "
+            "Use `pydantic.BaseModel.model_construct()` instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+
+        return __pydantic_cls__.model_construct(**data)
+
+    def json_dict(self) -> dict:
+        """
+        Recursively convert the instance to a `dict` of JSONable values,
+        including converting enum values to strings.  `None` fields
+        are omitted.
+        """
+        warn(
+            "`DandiBaseModel.json_dict()` is deprecated. Use "
+            "`pydantic.BaseModel.model_dump(mode='json', exclude_none=True)` instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.model_dump(mode="json", exclude_none=True)
+
+    @field_validator("schemaKey")
+    @classmethod
+    def ensure_schemakey(cls, val: str) -> str:
+        tempval = val
+        if "Published" in cls.__name__:
+            tempval = "Published" + tempval
+        elif "BareAsset" == cls.__name__:
+            tempval = "Bare" + tempval
+        if tempval != cls.__name__:
+            raise ValueError(
+                f"schemaKey {tempval} does not match classname {cls.__name__}"
+            )
+        return val
+
+    @classmethod
+    def to_dictrepr(__pydantic_cls__: Type["DandiBaseModel"]) -> str:
+        return (
+            __pydantic_cls__.model_construct()
+            .__repr__()
+            .replace(__pydantic_cls__.__name__, "dict")
+        )
 
 
 class PropertyValue(DandiBaseModel):
